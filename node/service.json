@@ -1,0 +1,10 @@
+{
+  "memory": 256,
+  "ttl": 30,
+  "events": {
+    "someStates": {
+      "sender": "vtex.orders-broadcast",
+      "topics": ["cancel", "order-created"]
+    }
+  }
+}

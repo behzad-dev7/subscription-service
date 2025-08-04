@@ -1,0 +1,20 @@
+{
+  "name": "subscription-activator-node",
+  "version": "0.0.1",
+  "scripts": {
+    "lint": "tsc --noEmit --project ."
+  },
+  "dependencies": {
+    "@vtex/api": "6.48.0"
+  },
+  "devDependencies": {
+    "@types/node": "^12.0.0",
+    "typescript": "3.9.7",
+    "vtex.orders-broadcast": "http://vtex.vtexassets.com/_v/public/typings/v1/vtex.orders-broadcast@0.3.3/public/_types/react"
+  },
+  "resolutions": {
+    "@types/testing-library__dom": "6.12.1",
+    "@types/express": "4.16.0",
+    "@types/express-serve-static-core": "4.16.0"
+  }
+}
