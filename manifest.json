@@ -5,7 +5,8 @@
   "title": "Activate seller subscription after purchase",
   "description": "Listens for marketplace orders with subscription SKU and flips the native subscription status to active",
   "builders": {
-    "node": "6.x"
+    "node": "6.x",
+    "masterdata": "1.x"
   },
   "dependencies": {
     "vtex.orders-broadcast": "0.x"
@@ -21,18 +22,13 @@
   },
   "policies": [
     {
-      "name": "outbound-access",
-      "attrs": {
-        "host": "api.vtex.com",
-        "path": "/api/seller-register/*"
-      }
+      "name": "OMSViewer"
     },
     {
-      "name": "outbound-access",
-      "attrs": {
-        "host": "api.vtex.com",
-        "path": "/api/dataentities/*"
-      }
+      "name": "POWER_USER_DS"
+    },
+    {
+      "name": "ADMIN_DS"
     },
     {
       "name": "outbound-access",
@@ -42,11 +38,46 @@
       }
     },
     {
-      "name": "OMSViewer"
+      "name": "outbound-access",
+      "attrs": {
+        "host": "{{account}}.vtexcommercestable.com.br",
+        "path": "/api/dataentities/*"
+      }
     },
     {
-      "name": "POWER_USER_DS"
+      "name": "outbound-access",
+      "attrs": {
+        "host": "api.vtex.com",
+        "path": "/api/seller-register/*"
+      }
+    },
+    {
+      "name": "outbound-access",
+      "attrs": {
+        "host": "portal.vtexcommercestable.com.br",
+        "path": "/api/oms/*"
+      }
+    },
+    {
+      "name": "outbound-access",
+      "attrs": {
+        "host": "portal.vtexcommercestable.com.br",
+        "path": "/api/dataentities/*"
+      }
+    },
+    {
+      "name": "outbound-access",
+      "attrs": {
+        "host": "api.vtex.com",
+        "path": "/api/dataentities/SellerSubscription"
+      }
     }
   ],
+  "billingOptions": {
+    "free": true,
+    "support": {
+      "url": "https://support.vtex.com/hc/en-us/requests"
+    }
+  },
   "$schema": "https://raw.githubusercontent.com/vtex/node-vtex-api/master/gen/manifest.schema"
 }

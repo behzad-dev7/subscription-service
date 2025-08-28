@@ -50,26 +50,45 @@ export async function orderPlaced(
 
     // 4. Look up sellerId
     console.log(`Looking up seller for email: ${customerEmail}`)
-    const sellerDocs = await ctx.clients.sellerSubscription.searchDocuments({
-      dataEntity: 'SellerSubscription',
-      fields: ['sellerId'],
-      where: `email=${customerEmail}`,
-      pagination: { page: 1, pageSize: 1 },
-    })
+    const normalizedEmail = (customerEmail || '').trim().toLowerCase()
 
-    console.log('Seller lookup completed')
-    console.log('sellerDocs response:', JSON.stringify(sellerDocs, null, 2))
+    let sellerId: string | undefined
 
-    if (!sellerDocs || sellerDocs.length === 0 || !(sellerDocs[0] as any).sellerId) {
-      console.log(`No seller found for email ${customerEmail}`)
-      console.log('sellerDocs is null/undefined:', !sellerDocs)
-      console.log('sellerDocs length:', sellerDocs?.length)
-      console.log('sellerId in first doc:', (sellerDocs?.[0] as any)?.sellerId)
+    try {
+      // Primary lookup: SS by sellerContact
+      const docsSS = await ctx.clients.sellerSubscription.searchDocuments({
+        dataEntity: 'SS',
+        fields: ['sellerId'],
+        where: `sellerContact="${normalizedEmail}"`,
+        pagination: { page: 1, pageSize: 1 },
+      })
+      console.log('SS lookup response:', JSON.stringify(docsSS, null, 2))
+      if (docsSS && docsSS.length > 0 && (docsSS[0] as any).sellerId) {
+        sellerId = (docsSS[0] as any).sellerId
+      } else {
+        // Fallback lookup: legacy SellerSubscription (SL) by Email
+        console.log('Did not find in SS, looking in SL...')
+        const docsLegacy = await ctx.clients.sellerSubscription.searchDocuments({
+          dataEntity: 'SL',
+          fields: ['sellerId'],
+          where: `Email="${normalizedEmail}"`,
+          pagination: { page: 1, pageSize: 1 },
+        })
+        console.log('Legacy SellerSubscription (SL) lookup response:', JSON.stringify(docsLegacy, null, 2))
+        if (docsLegacy && docsLegacy.length > 0 && (docsLegacy[0] as any).sellerId) {
+          sellerId = (docsLegacy[0] as any).sellerId
+        }
+      }
+    } catch (lookupErr) {
+      console.error('Seller lookup error:', lookupErr)
+    }
+
+    if (!sellerId) {
+      console.error(`Seller not available for email ${normalizedEmail}`)
       return await next()
     }
 
     // 5. Activate seller
-    const sellerId = (sellerDocs[0] as any).sellerId
     console.log(`Attempting to activate seller: ${sellerId}`)
 
     await ctx.clients.seller.updateSellerStatus(sellerId, true)

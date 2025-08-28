@@ -1,9 +1,15 @@
-import { IOClients, IOContext, InstanceOptions, ExternalClient } from '@vtex/api'
+import { IOClients, IOContext, InstanceOptions, ExternalClient, JanusClient, Apps } from '@vtex/api'
 import { Seller } from './Seller'
 
-export class OMS extends ExternalClient {
+export class OMS extends JanusClient {
   constructor(context: IOContext, options?: InstanceOptions) {
-    super(`http://${context.account}.vtexcommercestable.com.br`, context, options)
+    super(context, {
+      ...options,
+      headers: {
+        ...options?.headers,
+        'VtexIdclientAutCookie': context.authToken,
+      },
+    })
   }
 
   public async order(orderId: string) {
@@ -13,24 +19,41 @@ export class OMS extends ExternalClient {
 
 export class MasterDataV2 extends ExternalClient {
   constructor(context: IOContext, options?: InstanceOptions) {
-    super(`http://api.vtex.com`, context, options)
+    const opts: InstanceOptions = {
+      ...options,
+      headers: {
+        ...options?.headers,
+        'VtexIdclientAutCookie': context.authToken,
+      },
+    }
+    super(`https://${context.account}.vtexcommercestable.com.br`, context, opts)
   }
 
   public async searchDocuments(params: {
     dataEntity: string
     fields: string[]
-    where: string
+    where?: string
+    schema?: string
     pagination?: { page: number; pageSize: number }
+    extraHeaders?: Record<string, string>
   }) {
-    const { dataEntity, fields, where, pagination } = params
+    const { dataEntity, fields, where, schema, pagination, extraHeaders } = params
     const fieldsParam = fields.join(',')
-    let url = `/api/dataentities/${dataEntity}/search?_fields=${fieldsParam}&_where=${encodeURIComponent(where)}`
+    let url = `/api/dataentities/${dataEntity}/search?_fields=${fieldsParam}`
+
+    if (where && where.trim().length > 0) {
+      url += `&_where=${encodeURIComponent(where)}`
+    }
+
+    if (schema && schema.trim().length > 0) {
+      url += `&_schema=${encodeURIComponent(schema)}`
+    }
 
     if (pagination) {
       url += `&_page=${pagination.page}&_size=${pagination.pageSize}`
     }
 
-    return this.http.get(url)
+    return this.http.get(url, extraHeaders ? { headers: extraHeaders } : undefined)
   }
 }
 
@@ -45,5 +68,9 @@ export class Clients extends IOClients {
 
   public get sellerSubscription() {
     return this.getOrSet('sellerSubscription', MasterDataV2)
+  }
+
+  public get apps() {
+    return this.getOrSet('apps', Apps)
   }
 }
